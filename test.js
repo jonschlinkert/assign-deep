@@ -11,6 +11,25 @@ describe('assign', () => {
     assert.deepEqual(assign(one, two), { b: { c: { d: 'e', f: 'g', j: 'i' } } });
   });
 
+  // https://github.com/jonschlinkert/assign-deep/issues/6
+  it('should override function properties from later sources', () => {
+    let a = { string: 'a', func: (x) => x };
+    let b = { string: 'b', func: (y) => y };
+    let c = assign({}, a, b);
+    assert.equal(c.string, 'b');
+    assert.equal(c.func, b.func);
+    assert.notEqual(c.func, a.func);
+    assert.equal(c.func.toString(), b.func.toString());
+  });
+
+  it('should replace a function with a plain object and vice versa', () => {
+    let withFn = { x: () => 1 };
+    let withObj = { x: { nested: true } };
+    assert.deepEqual(assign({}, withFn, withObj), { x: { nested: true } });
+    let out = assign({}, withObj, withFn);
+    assert.equal(out.x, withFn.x);
+  });
+
   it('should not assign values in arrays (same as Object.assign)', () => {
     let abc = ['a', 'b'];
     let xyz = ['c', 'd'];
