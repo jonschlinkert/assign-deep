@@ -14,6 +14,8 @@ const isValidKey = key => {
   return key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
 };
 
+const isPlainObject = val => toString.call(val) === '[object Object]';
+
 const assign = module.exports = (target, ...args) => {
   let i = 0;
   if (isPrimitive(target)) target = args[i++];
@@ -24,6 +26,9 @@ const assign = module.exports = (target, ...args) => {
         if (isValidKey(key)) {
           if (isObject(target[key]) && isObject(args[i][key])) {
             assign(target[key], args[i][key]);
+          } else if (isPlainObject(args[i][key])) {
+            // Clone nested plain objects so later merges do not mutate sources.
+            target[key] = assign({}, args[i][key]);
           } else {
             target[key] = args[i][key];
           }

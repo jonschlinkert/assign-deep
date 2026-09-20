@@ -11,6 +11,70 @@ describe('assign', () => {
     assert.deepEqual(assign(one, two), { b: { c: { d: 'e', f: 'g', j: 'i' } } });
   });
 
+  // https://github.com/jonschlinkert/assign-deep/issues/18
+  it('should not mutate nested objects on source arguments', () => {
+    let o1 = { a: 1, b: 1, c: { a: 1 } };
+    let o2 = { b: 2, c: { a: 2 } };
+    let o3 = { c: { a: 3 } };
+
+    let result = assign({}, o1, o2, o3);
+
+    assert.deepEqual(result, { a: 1, b: 2, c: { a: 3 } });
+    assert.deepEqual(o1, { a: 1, b: 1, c: { a: 1 } });
+    assert.deepEqual(o2, { b: 2, c: { a: 2 } });
+    assert.deepEqual(o3, { c: { a: 3 } });
+    assert.notStrictEqual(result.c, o1.c);
+    assert.notStrictEqual(result.c, o2.c);
+    assert.notStrictEqual(result.c, o3.c);
+  });
+
+  it('should not mutate deeply nested objects on source arguments', () => {
+    let o1 = { a: { b: { c: 1, keep: true } } };
+    let o2 = { a: { b: { c: 2, extra: true } } };
+
+    let result = assign({}, o1, o2);
+
+    assert.deepEqual(result, { a: { b: { c: 2, keep: true, extra: true } } });
+    assert.deepEqual(o1, { a: { b: { c: 1, keep: true } } });
+    assert.deepEqual(o2, { a: { b: { c: 2, extra: true } } });
+    assert.notStrictEqual(result.a, o1.a);
+    assert.notStrictEqual(result.a.b, o1.a.b);
+  });
+
+  it('should still mutate nested objects that already belong to the target', () => {
+    let nested = { a: 1 };
+    let target = { c: nested };
+
+    assign(target, { c: { b: 2 } });
+
+    assert.strictEqual(target.c, nested);
+    assert.deepEqual(nested, { a: 1, b: 2 });
+  });
+
+  it('should still assign nested functions by reference', () => {
+    let fn = function() {};
+    fn.x = 1;
+    let result = assign({}, { d: fn });
+    assert.strictEqual(result.d, fn);
+  });
+
+  it('should skip dangerous keys when cloning nested objects', () => {
+    let src = {
+      nested: {
+        ok: 1,
+        constructor: { x: 1 },
+        prototype: { y: 1 }
+      }
+    };
+
+    let result = assign({}, src);
+
+    assert.equal(result.nested.ok, 1);
+    assert.equal(Object.prototype.hasOwnProperty.call(result.nested, 'constructor'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(result.nested, 'prototype'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(result.nested, '__proto__'), false);
+  });
+
   it('should not assign values in arrays (same as Object.assign)', () => {
     let abc = ['a', 'b'];
     let xyz = ['c', 'd'];
@@ -344,6 +408,20 @@ describe('symbols', () => {
       assign(a, b);
       assert.equal(a.c.e.f[foo], 'xyz');
       assert.equal(a.c.e.g[bar], 'xyz');
+    });
+
+    it('should copy nested symbol properties when cloning source objects', () => {
+      let key = Symbol('nested');
+      let o1 = { c: { a: 1 } };
+      o1.c[key] = 'from-o1';
+
+      let result = assign({}, o1, { c: { b: 2 } });
+
+      assert.equal(result.c[key], 'from-o1');
+      assert.equal(result.c.a, 1);
+      assert.equal(result.c.b, 2);
+      assert.equal(o1.c[key], 'from-o1');
+      assert.notStrictEqual(result.c, o1.c);
     });
 
     it('should assign symbol properties from each object to the receiver', () => {
