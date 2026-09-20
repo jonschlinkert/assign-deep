@@ -24,6 +24,10 @@ const assign = module.exports = (target, ...args) => {
         if (isValidKey(key)) {
           if (isObject(target[key]) && isObject(args[i][key])) {
             assign(target[key], args[i][key]);
+          } else if (toString.call(args[i][key]) === '[object Object]') {
+            // Copy plain nested objects so later merges do not mutate sources (#18).
+            // Functions stay by reference (same as Object.assign / prior behavior).
+            target[key] = assign({}, args[i][key]);
           } else {
             target[key] = args[i][key];
           }
