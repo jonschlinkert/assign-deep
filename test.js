@@ -11,6 +11,17 @@ describe('assign', () => {
     assert.deepEqual(assign(one, two), { b: { c: { d: 'e', f: 'g', j: 'i' } } });
   });
 
+  it('should not mutate nested objects on source arguments', () => {
+    let o1 = { a: 1, b: 1, c: { a: 1 } };
+    let o2 = { b: 2, c: { a: 2 } };
+    let o3 = { c: { a: 3 } };
+    let result = assign({}, o1, o2, o3);
+    assert.deepEqual(result, { a: 1, b: 2, c: { a: 3 } });
+    assert.deepEqual(o1, { a: 1, b: 1, c: { a: 1 } });
+    assert.deepEqual(o2, { b: 2, c: { a: 2 } });
+    assert.deepEqual(o3, { c: { a: 3 } });
+  });
+
   it('should not assign values in arrays (same as Object.assign)', () => {
     let abc = ['a', 'b'];
     let xyz = ['c', 'd'];
